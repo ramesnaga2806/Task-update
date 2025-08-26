@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    h2 {
+      margin-bottom: 10px;
+    }
+    form input, form textarea, form button {
+      margin: 5px 0;
+      display: block;
+      width: 100%;
+      max-width: 400px;
+      padding: 8px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 20px;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th, td {
+      padding: 8px;
+      text-align: left;
+    }
+    button.complete-btn {
+      background-color: #28a745;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    button.download-btn {
+      margin-top: 10px;
+      padding: 8px 12px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Task Manager</h2>
+  <p><strong>Note:</strong> Data is not stored permanently. Please download before closing/reloading.</p>
+
+  <form id="taskForm">
+    <input type="text" id="title" placeholder="Title" required />
+    <input type="text" id="emailSubject" placeholder="Email Subject (Optional)" />
+    <input type="text" id="requestBy" placeholder="Request By" required />
+    <textarea id="remark" placeholder="Remark"></textarea>
+    <button type="submit">Add Task</button>
+  </form>
+
+  <table id="taskTable">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Email Subject</th>
+        <th>Request By</th>
+        <th>Remark</th>
+        <th>Created Date & Time</th>
+        <th>Incharge Person</th>
+        <th>Status of Progress</th>
+        <th>Update Remark</th>
+        <th>Current Date & Time</th>
+        <th>Complete Task</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button class="download-btn" onclick="downloadTasks()">Download Tasks (CSV)</button>
+
+  <script>
+    const taskForm = document.getElementById("taskForm");
+    const taskTable = document.getElementById("taskTable").querySelector("tbody");
+
+    function getCurrentDateTime() {
+      return new Date().toLocaleString();
+    }
+
+    taskForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const title = document.getElementById("title").value;
+      const emailSubject = document.getElementById("emailSubject").value;
+      const requestBy = document.getElementById("requestBy").value;
+      const remark = document.getElementById("remark").value;
+      const createdDate = getCurrentDateTime();
+
+      const row = taskTable.insertRow();
+      row.insertCell(0).innerText = title;
+      row.insertCell(1).innerText = emailSubject;
+      row.insertCell(2).innerText = requestBy;
+      row.insertCell(3).innerText = remark;
+      row.insertCell(4).innerText = createdDate;
+      row.insertCell(5).contentEditable = "true"; // Incharge Person manual
+
+      // Status of Progress dropdown
+      const statusCell = row.insertCell(6);
+      const select = document.createElement("select");
+      ["Open", "Progress", "Complete"].forEach(optText => {
+        const opt = document.createElement("option");
+        opt.value = optText;
+        opt.textContent = optText;
+        select.appendChild(opt);
+      });
+      select.value = "Open";
+      statusCell.appendChild(select);
+
+      row.insertCell(7).contentEditable = "true"; // Update Remark manual
+
+      // Current Date & Time auto
+      const currentTimeCell = row.insertCell(8);
+      currentTimeCell.innerText = getCurrentDateTime();
+
+      // Update "Current Date & Time" whenever dropdown or remark changes
+      select.addEventListener("change", () => {
+        currentTimeCell.innerText = getCurrentDateTime();
+      });
+      row.cells[7].addEventListener("input", () => {
+        currentTimeCell.innerText = getCurrentDateTime();
+      });
+      row.cells[5].addEventListener("input", () => {
+        currentTimeCell.innerText = getCurrentDateTime();
+      });
+
+      // Complete Task button
+      const completeCell = row.insertCell(9);
+      const completeBtn = document.createElement("button");
+      completeBtn.textContent = "Complete Task";
+      completeBtn.className = "complete-btn";
+      completeBtn.onclick = function() {
+        // Set status to Complete before removing
+        select.value = "Complete";
+        currentTimeCell.innerText = getCurrentDateTime();
+        row.remove();
+        downloadTasks();
+      };
+      completeCell.appendChild(completeBtn);
+
+      taskForm.reset();
+    });
+
+    function downloadTasks() {
+      let csv = "Title,Email Subject,Request By,Remark,Created Date & Time,Incharge Person,Status of Progress,Update Remark,Current Date & Time\n";
+      for (let row of taskTable.rows) {
+        let cols = Array.from(row.cells).slice(0, 9).map(cell => {
+          if (cell.querySelector("select")) {
+            return '"' + cell.querySelector("select").value + '"';
+          } else {
+            return '"' + cell.innerText.replace(/"/g, '""') + '"';
+          }
+        });
+        csv += cols.join(",") + "\n";
+      }
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tasks.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
